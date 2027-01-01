@@ -1,0 +1,31 @@
+name: Lista de virus
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 9 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Baixar as fontes
+        run: |
+          mkdir fontes
+          git clone --quiet --depth 1 https://github.com/eset/malware-ioc fontes/eset
+          git clone --quiet --depth 1 https://github.com/volexity/threat-intel fontes/volexity
+          git clone --quiet --depth 1 https://github.com/Neo23x0/signature-base fontes/signature-base
+          git clone --quiet --depth 1 --no-checkout https://github.com/microsoft/winget-pkgs fontes/winget
+      - name: Montar a lista
+        run: python3 robo_lista_virus.py fontes
+      - name: Guardar o resultado
+        uses: actions/upload-artifact@v7
+        with:
+          name: lista-virus-para-assinar
+          path: saida/
+          if-no-files-found: error
